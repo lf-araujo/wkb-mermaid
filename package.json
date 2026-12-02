@@ -1,0 +1,8 @@
+{
+  "name": "wkb-mermaid",
+  "version": "0.1.0",
+  "description": "Mermaid diagrams in org src blocks, drawn by nimaid (pure Nim, no browser)",
+  "kind": "native",
+  "entry": "mermaid.nim",
+  "requires": ["wkb-babel"]
+}

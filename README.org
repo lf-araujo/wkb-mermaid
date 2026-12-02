@@ -1,0 +1,48 @@
+#+title: wkb-mermaid
+
+[[https://mermaid.js.org][Mermaid]] diagrams in org src blocks for
+[[https://github.com/lf-araujo/wkbenchless][wkbenchless]], drawn by
+[[https://github.com/ghazalialshafi/nimaid][nimaid]] -- pure Nim, no browser, a
+diagram in a fraction of a second.
+
+#+begin_example
+,#+begin_src mermaid :file flow.png
+flowchart LR
+  A[Start] --> B{Works?}
+  B -->|Yes| C[Ship]
+  B -->|No| D[Debug] --> B
+,#+end_src
+#+end_example
+
+=C-c C-c= draws the diagram into =:file= (=.png=, =.svg= or =.gif=, by
+extension), relative to the org file, and writes the =[[file:...]]= link below
+the block, where the editor shows the picture. A diagram that does not parse
+shows nimaid's error instead. Blocks run as jobs, so the editor never waits;
+=run-all=, =run-stale= and =:cache yes= work as for any block.
+
+nimaid draws flowcharts, sequence, state, class, ER, Gantt, git graphs,
+mindmaps, pie, XY, timeline, quadrant, journey, packet, kanban, radar, treemap
+and sankey diagrams.
+
+* Install
+
+=M-x package-install wkb-mermaid= (it needs wkb-babel). That also builds the
+=nimaid= command into the nimble =bin= folder. Or put a nimaid release binary
+on your PATH.
+
+* Settings (config.nim)
+
+| Setting          | Default  | What                                                        |
+|------------------+----------+-------------------------------------------------------------|
+| =gMermaidTheme=  | =""=     | =default=, =dark=, =forest=, =neutral=, =base= for every diagram |
+| =gMermaidScale=  | =2=      | pixels per unit for PNG/GIF                                 |
+| =gMermaidFont=   | =""=     | a TrueType font; =""= finds DejaVu Sans                     |
+| =gMermaidTool=   | =nimaid= | the nimaid command                                          |
+
+One diagram's theme goes in the diagram: =%%{init: {"theme": "dark"}}%%=.
+
+* Why the command, not the library
+
+nimaid runs as its command-line tool rather than linked into the editor: the
+library is large (every editor rebuild would compile it), and a separate
+process keeps a crash in it out of the editor.
