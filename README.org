@@ -26,9 +26,11 @@ and sankey diagrams.
 
 * Install
 
-=M-x package-install wkb-mermaid= (it needs wkb-babel). That also builds the
-=nimaid= command into the nimble =bin= folder. Or put a nimaid release binary
-on your PATH.
+=M-x package-install wkb-mermaid= (it needs wkb-babel). The first mermaid
+block you run installs nimaid's newest release (the highest version tag in
+[[https://github.com/ghazalialshafi/nimaid][its repository]]) with nimble, then
+draws; =M-x mermaid-update-nimaid= installs the newest release again, after one
+comes out. A nimaid release binary on your PATH is used as it is.
 
 * Settings (config.nim)
 
@@ -38,6 +40,7 @@ on your PATH.
 | =gMermaidScale=  | =2=      | pixels per unit for PNG/GIF                                 |
 | =gMermaidFont=   | =""=     | a TrueType font; =""= finds DejaVu Sans                     |
 | =gMermaidTool=   | =nimaid= | the nimaid command                                          |
+| =gMermaidRepo=   | nimaid's | where its newest release is installed from                  |
 
 One diagram's theme goes in the diagram: =%%{init: {"theme": "dark"}}%%=.
 

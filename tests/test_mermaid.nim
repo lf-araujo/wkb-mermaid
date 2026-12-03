@@ -20,11 +20,33 @@ block needs_file:
   let s = mermaidScript(flow, RunSettings(lang: "mermaid"), dir)
   doAssert runBash(s).startsWith("Error: a mermaid block needs :file"), runBash(s)
 
-block tool_missing:
+block tool_missing_installs_the_newest_release:
+  # no nimaid: the block installs one first; a repository with no tags fails
+  # with an Error line (fast, no network)
+  let saved = gMermaidRepo
+  gMermaidRepo = dir / "no-such-repo"
   let s = mermaidScript(flow, RunSettings(lang: "mermaid", fileOut: "x.png"), dir,
                         tool = "wkb-no-such-nimaid")
+  gMermaidRepo = saved
   let o = runBash(s)
-  doAssert o.startsWith("Error: nimaid not found"), o
+  if findExe("nimble").len > 0:
+    doAssert "Error: no release tag found" in o, o
+  else:
+    doAssert "Error: nimaid not found, and no nimble" in o, o
+
+block newest_tag_is_installed:
+  # v0.10.0 beats v0.9.1 (version order, not text); a non-version tag is ignored
+  let repo = dir / "tags"
+  createDir(repo)
+  doAssert execShellCmd("cd " & quoteShell(repo) & " && git init -q && git -c user.name=t -c user.email=t@t" &
+    " commit -q --allow-empty -m x && for t in v0.6.0 v0.9.1 v0.10.0 nightly; do git tag $t; done") == 0
+  let stub = dir / "fake-nimble"
+  writeFile(stub, "#!/bin/sh\necho \"$@\" > " & quoteShell(dir / "nimble-args") & "\n")
+  setFilePermissions(stub, {fpUserRead, fpUserWrite, fpUserExec})
+  let o = runBash(installScript(repo, nimble = stub))
+  doAssert "nimaid v0.10.0 installed" in o, o
+  doAssert readFile(dir / "nimble-args").strip == "install -y " & repo & "@#v0.10.0",
+    readFile(dir / "nimble-args")
 
 block quoting:
   # a diagram line that looks like the heredoc's end, quotes and $vars stay text

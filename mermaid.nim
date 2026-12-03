@@ -23,6 +23,8 @@ import std/[os, osproc, strutils]
 
 var
   gMermaidTool* = "nimaid"   ## the nimaid command (a path, or a name on PATH)
+  gMermaidRepo* = "https://github.com/ghazalialshafi/nimaid"
+    ## where nimaid is installed from: its newest release tag
   gMermaidFont* = ""         ## a TrueType font for the text; "" finds DejaVu Sans
   gMermaidTheme* = ""        ## default | dark | forest | neutral | base; "" = the diagram's
   gMermaidScale* = 2         ## pixels per unit for PNG/GIF (2 = sharp on a HiDPI screen)
@@ -65,6 +67,20 @@ proc findTool(): string =
   let exe = nimbleDir / "bin" / addFileExt("nimaid", ExeExt)
   if fileExists(exe): exe else: gMermaidTool
 
+proc installScript*(repo: string; nimble = "nimble"): string =
+  ## Bash that installs nimaid's newest release tag (the highest vX.Y.Z) with
+  ## nimble, which builds the command into its bin folder. Prints an "Error"
+  ## line when it cannot. In a subshell: it changes nothing in the session.
+  let r = quoteShell(repo)
+  "(\n" &
+  "tag=$(git ls-remote --tags --refs " & r & " 2>/dev/null | sed 's|.*refs/tags/||' |" &
+  " grep -E '^v?[0-9]+(\\.[0-9]+)*$' | sort -V | tail -n 1)\n" &
+  "if [ -z \"$tag\" ]; then echo 'Error: no release tag found in " & repo.replace("'", "") & "'; exit; fi\n" &
+  "echo \"nimaid: installing $tag (newest release)\"\n" &
+  "out=$(" & quoteShell(nimble) & " install -y " & quoteShell(repo & "@#") & "\"$tag\" 2>&1) ||" &
+  " { echo \"$out\" | tail -n 3; echo \"Error: nimble could not install nimaid $tag\"; exit; }\n" &
+  "echo \"nimaid $tag installed\"\n)\n"
+
 proc mermaidScript*(code: string; st: RunSettings; docDir: string;
                     tool = "nimaid"; font = ""): string =
   ## The bash that draws `code` into the block's `:file`. Pure (the tool and
@@ -82,23 +98,41 @@ proc mermaidScript*(code: string; st: RunSettings; docDir: string;
   if not st.remote:
     result.add "cd " & quoteShell(docDir) & " || exit\n"
     if st.dir.len > 0: result.add "cd " & quoteShell(st.dir) & " || exit\n"
-  result.add "if ! command -v " & tool & " >/dev/null 2>&1; then\n" &
-    "  echo 'Error: nimaid not found -- nimble install https://github.com/ghazalialshafi/nimaid" &
-    " (or a release binary on PATH; or setOpt(\"gMermaidTool\", \"/path/to/nimaid\"))'\n" &
-    "  exit\nfi\n"
+  # First use: no nimaid yet -- install its newest release, then draw.
+  result.add "tool=" & tool & "\n"
+  result.add "nimbleBin=\"${NIMBLE_DIR:-$HOME/.nimble}/bin/nimaid\"\n"
+  result.add "if ! command -v \"$tool\" >/dev/null 2>&1 && [ -x \"$nimbleBin\" ]; then tool=$nimbleBin; fi\n"
+  result.add "if ! command -v \"$tool\" >/dev/null 2>&1; then\n" &
+    "  if ! command -v nimble >/dev/null 2>&1; then\n" &
+    "    echo 'Error: nimaid not found, and no nimble to install it -- put a nimaid release" &
+    " binary on PATH, or setOpt(\"gMermaidTool\", \"/path/to/nimaid\")'\n" &
+    "    exit\n  fi\n" &
+    indent(installScript(gMermaidRepo), 2) &
+    "  tool=$nimbleBin\n" &
+    "  [ -x \"$tool\" ] || exit\n" &
+    "fi\n"
   result.add "src=$(mktemp) || exit\n"
   result.add "cat > \"$src\" <<'" & delimiter & "'\n" & code & "\n" & delimiter & "\n"
   let outp = quoteShell(st.fileOut)
   result.add "mkdir -p \"$(dirname " & outp & ")\"\n"
-  result.add "msg=$(" & tool & args & " \"$src\" " & outp & " 2>&1) || " &
+  result.add "msg=$(\"$tool\"" & args & " \"$src\" " & outp & " 2>&1) || " &
     "echo \"Error: ${msg#nimaid: $src: }\"\n"
   result.add "rm -f \"$src\"\n)\n"
 
 proc drawBlock(code: string; st: RunSettings; docDir: string): string =
   mermaidScript(code, st, docDir, findTool(), findFont())
 
+proc updateNimaid(app: var App) =
+  ## M-x mermaid-update-nimaid: install nimaid's newest release (a job in the
+  ## bash session, shown in the panel).
+  let id = submitEval(app, "bash", "default", installScript(gMermaidRepo))
+  app.msg = if id == 0: "mermaid: no bash session could start"
+            else: "mermaid: installing nimaid's newest release (job " & $id & ")"
+
 proc extend*(app: var App) =
   registerBlockCommand("mermaid", drawBlock)
+  defcommand("mermaid-update-nimaid", "Mermaid: install nimaid's newest release", updateNimaid)
+  registerOption("gMermaidRepo", gMermaidRepo)
   registerOption("gMermaidTool", gMermaidTool)
   registerOption("gMermaidFont", gMermaidFont)
   registerOption("gMermaidTheme", gMermaidTheme)
