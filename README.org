@@ -24,11 +24,6 @@ nimaid draws flowcharts, sequence, state, class, ER, Gantt, git graphs,
 mindmaps, pie, XY, timeline, quadrant, journey, packet, kanban, radar, treemap
 and sankey diagrams.
 
-The package installs nimaid from [[https://github.com/lf-araujo/nimaid/tree/pathdiagram][a fork]] that adds
-=pathDiagram=: structural equation models in the RAM conventions (latent
-circles, observed boxes, the means triangle, variance loops, definition-variable
-diamonds), and =r/mxPathDiagram.R= to draw a fitted OpenMx RAM model.
-
 * Install
 
 =M-x package-install wkb-mermaid= (it needs wkb-babel). That also builds the
