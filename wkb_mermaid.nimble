@@ -8,4 +8,4 @@ description   = "Mermaid diagrams in org src blocks, drawn by nimaid"
 license       = "MIT"
 
 requires "nim >= 2.0.0"
-requires "https://github.com/ghazalialshafi/nimaid#v0.6.1"
+requires "https://github.com/lf-araujo/nimaid#pathdiagram"   # nimaid + pathDiagram (SEM)
