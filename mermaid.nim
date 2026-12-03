@@ -123,8 +123,9 @@ proc drawBlock(code: string; st: RunSettings; docDir: string): string =
   mermaidScript(code, st, docDir, findTool(), findFont())
 
 proc updateNimaid(app: var App) =
-  ## M-x mermaid-update-nimaid: install nimaid's newest release (a job in the
-  ## bash session, shown in the panel).
+  ## Install nimaid's newest release (the tool that draws mermaid blocks)
+  ## with nimble, as a job in the bash session, shown in the panel. The
+  ## first mermaid block also installs it when it is missing.
   let id = submitEval(app, "bash", "default", installScript(gMermaidRepo))
   app.msg = if id == 0: "mermaid: no bash session could start"
             else: "mermaid: installing nimaid's newest release (job " & $id & ")"
